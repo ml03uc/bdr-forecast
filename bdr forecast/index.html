@@ -1,0 +1,958 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BDR Weekly Forecast — Alternative Payments</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #f9fafb; }
+    select, input, textarea, button { font-family: inherit; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <!-- React + ReactDOM -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js" crossorigin></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js" crossorigin></script>
+  <!-- Tailwind CDN (utility classes used inline-style-first, but kept for any class usage) -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+<script>
+"use strict";
+
+const { useState, useEffect, useRef, createElement: h, Fragment } = React;
+
+// ─── Data ────────────────────────────────────────────────────────────────────
+const BDR_REPS = [
+  { id:1, name:"Alex Johnson",    currentSQLs:14, currentSALs:8,  monthlyStrongLeads:12, avatar:"AJ" },
+  { id:2, name:"Sarah Chen",      currentSQLs:11, currentSALs:6,  monthlyStrongLeads:9,  avatar:"SC" },
+  { id:3, name:"Marcus Williams", currentSQLs:18, currentSALs:10, monthlyStrongLeads:15, avatar:"MW" },
+  { id:4, name:"Priya Patel",     currentSQLs:9,  currentSALs:5,  monthlyStrongLeads:7,  avatar:"PP" },
+  { id:5, name:"Jordan Lee",      currentSQLs:13, currentSALs:7,  monthlyStrongLeads:11, avatar:"JL" },
+  { id:6, name:"Taylor Brooks",   currentSQLs:16, currentSALs:9,  monthlyStrongLeads:13, avatar:"TB" },
+];
+
+const WEEKS = [
+  { label:"Mar 10 – Mar 16, 2026", weekStart:"2026-03-10", tag:"Current Week" },
+  { label:"Mar 3 – Mar 9, 2026",   weekStart:"2026-03-03", tag:null },
+  { label:"Feb 24 – Mar 2, 2026",  weekStart:"2026-02-24", tag:null },
+  { label:"Feb 17 – Feb 23, 2026", weekStart:"2026-02-17", tag:null },
+  { label:"Feb 10 – Feb 16, 2026", weekStart:"2026-02-10", tag:null },
+  { label:"Feb 3 – Feb 9, 2026",   weekStart:"2026-02-03", tag:null },
+];
+
+const INITIAL_FORECASTS = [
+  { bdrId:1, weekStart:"2026-03-10", commit:3, mostLikely:5, bestCase:7, weeklyStrongLeads:4, prospectingPlan:"Focused push on healthcare vertical — 50 outreach emails, 20 LinkedIn touches. Following up on 3 warm intros from last week." },
+  { bdrId:2, weekStart:"2026-03-10", commit:2, mostLikely:4, bestCase:6, weeklyStrongLeads:3, prospectingPlan:"SaaS mid-market focus. Targeting RevOps buyers." },
+  { bdrId:3, weekStart:"2026-03-10", commit:5, mostLikely:7, bestCase:9, weeklyStrongLeads:5, prospectingPlan:"Enterprise push — targeting F500 manufacturing. Have 2 exec intros lined up." },
+  { bdrId:1, weekStart:"2026-03-03", commit:3, mostLikely:5, bestCase:8, weeklyStrongLeads:4, prospectingPlan:"Pipeline push post-conference leads." },
+  { bdrId:2, weekStart:"2026-03-03", commit:2, mostLikely:3, bestCase:5, weeklyStrongLeads:2, prospectingPlan:"Following up on demo no-shows." },
+  { bdrId:3, weekStart:"2026-03-03", commit:5, mostLikely:7, bestCase:10, weeklyStrongLeads:6, prospectingPlan:"Key accounts outreach + LinkedIn InMails." },
+  { bdrId:4, weekStart:"2026-03-03", commit:2, mostLikely:3, bestCase:4,  weeklyStrongLeads:2, prospectingPlan:"Cold outbound campaign — new territory." },
+  { bdrId:5, weekStart:"2026-03-03", commit:3, mostLikely:4, bestCase:6,  weeklyStrongLeads:3, prospectingPlan:"Retail vertical — trade show follow-up." },
+  { bdrId:6, weekStart:"2026-03-03", commit:4, mostLikely:6, bestCase:8,  weeklyStrongLeads:4, prospectingPlan:"Partner referrals + direct outreach." },
+  { bdrId:1, weekStart:"2026-02-24", commit:3, mostLikely:4, bestCase:7, weeklyStrongLeads:3, prospectingPlan:"...", actual:4 },
+  { bdrId:2, weekStart:"2026-02-24", commit:1, mostLikely:3, bestCase:5, weeklyStrongLeads:2, prospectingPlan:"...", actual:2 },
+  { bdrId:3, weekStart:"2026-02-24", commit:4, mostLikely:6, bestCase:9, weeklyStrongLeads:5, prospectingPlan:"...", actual:7 },
+  { bdrId:4, weekStart:"2026-02-24", commit:2, mostLikely:3, bestCase:4, weeklyStrongLeads:2, prospectingPlan:"...", actual:3 },
+  { bdrId:5, weekStart:"2026-02-24", commit:2, mostLikely:4, bestCase:5, weeklyStrongLeads:3, prospectingPlan:"...", actual:3 },
+  { bdrId:6, weekStart:"2026-02-24", commit:3, mostLikely:5, bestCase:7, weeklyStrongLeads:4, prospectingPlan:"...", actual:5 },
+  { bdrId:1, weekStart:"2026-02-17", commit:2, mostLikely:4, bestCase:6, weeklyStrongLeads:3, prospectingPlan:"...", actual:3 },
+  { bdrId:2, weekStart:"2026-02-17", commit:2, mostLikely:3, bestCase:4, weeklyStrongLeads:2, prospectingPlan:"...", actual:2 },
+  { bdrId:3, weekStart:"2026-02-17", commit:4, mostLikely:5, bestCase:8, weeklyStrongLeads:4, prospectingPlan:"...", actual:6 },
+  { bdrId:4, weekStart:"2026-02-17", commit:1, mostLikely:2, bestCase:3, weeklyStrongLeads:1, prospectingPlan:"...", actual:2 },
+  { bdrId:5, weekStart:"2026-02-17", commit:2, mostLikely:3, bestCase:5, weeklyStrongLeads:2, prospectingPlan:"...", actual:4 },
+  { bdrId:6, weekStart:"2026-02-17", commit:3, mostLikely:4, bestCase:6, weeklyStrongLeads:3, prospectingPlan:"...", actual:4 },
+  { bdrId:1, weekStart:"2026-02-10", commit:3, mostLikely:4, bestCase:7, weeklyStrongLeads:4, prospectingPlan:"...", actual:5 },
+  { bdrId:2, weekStart:"2026-02-10", commit:2, mostLikely:3, bestCase:5, weeklyStrongLeads:2, prospectingPlan:"...", actual:3 },
+  { bdrId:3, weekStart:"2026-02-10", commit:5, mostLikely:6, bestCase:9, weeklyStrongLeads:5, prospectingPlan:"...", actual:8 },
+  { bdrId:4, weekStart:"2026-02-10", commit:2, mostLikely:3, bestCase:4, weeklyStrongLeads:2, prospectingPlan:"...", actual:2 },
+  { bdrId:5, weekStart:"2026-02-10", commit:3, mostLikely:4, bestCase:6, weeklyStrongLeads:3, prospectingPlan:"...", actual:3 },
+  { bdrId:6, weekStart:"2026-02-10", commit:3, mostLikely:5, bestCase:7, weeklyStrongLeads:3, prospectingPlan:"...", actual:6 },
+  { bdrId:1, weekStart:"2026-02-03", commit:2, mostLikely:3, bestCase:5, weeklyStrongLeads:2, prospectingPlan:"...", actual:3 },
+  { bdrId:2, weekStart:"2026-02-03", commit:1, mostLikely:2, bestCase:4, weeklyStrongLeads:1, prospectingPlan:"...", actual:2 },
+  { bdrId:3, weekStart:"2026-02-03", commit:4, mostLikely:5, bestCase:8, weeklyStrongLeads:4, prospectingPlan:"...", actual:5 },
+  { bdrId:4, weekStart:"2026-02-03", commit:1, mostLikely:2, bestCase:3, weeklyStrongLeads:1, prospectingPlan:"...", actual:1 },
+  { bdrId:5, weekStart:"2026-02-03", commit:2, mostLikely:3, bestCase:4, weeklyStrongLeads:2, prospectingPlan:"...", actual:3 },
+  { bdrId:6, weekStart:"2026-02-03", commit:2, mostLikely:4, bestCase:6, weeklyStrongLeads:3, prospectingPlan:"...", actual:4 },
+];
+
+// ─── Forecast Suggestion ─────────────────────────────────────────────────────
+// Returns a suggestion object based purely on the rep's own historical actuals.
+// Returns null if no historical data exists — no team average fallback.
+function getRepForecastSuggestion(repId, forecasts) {
+  const hist = forecasts.filter(function(f) {
+    return f.bdrId === repId && typeof f.actual === "number";
+  });
+  if (hist.length === 0) return null;
+
+  var avgActual   = hist.reduce(function(s, f) { return s + f.actual; }, 0) / hist.length;
+  var avgBestCase = hist.reduce(function(s, f) { return s + f.bestCase; }, 0) / hist.length;
+
+  // Commit: conservative floor (~85% of avg actual, at least 1)
+  var sugCommit      = Math.max(1, Math.floor(avgActual * 0.85));
+  // Most Likely: rounded average of actuals
+  var sugMostLikely  = Math.round(avgActual);
+  // Best Case: rounded average of their historical best-case forecasts
+  var sugBestCase    = Math.max(sugMostLikely + 1, Math.round(avgBestCase));
+
+  return {
+    commit:       sugCommit,
+    mostLikely:   sugMostLikely,
+    bestCase:     sugBestCase,
+    weeksAnalyzed: hist.length,
+    avgActual:    Math.round(avgActual * 10) / 10,
+  };
+}
+
+// ─── Charts ───────────────────────────────────────────────────────────────────
+var CHART_COLORS = ["#94a3b8","#60a5fa","#86efac","#1d4ed8"];
+var CHART_LABELS = ["Commit","Most Likely","Best Case","Actual"];
+
+function GroupedBarChart(props) {
+  var data = props.data, keys = props.keys, colors = props.colors, labels = props.labels;
+  var height = props.height || 260;
+  var tooltip = useState(null);
+  var setTooltip = tooltip[1]; tooltip = tooltip[0];
+
+  var paddingLeft = 36, paddingBottom = 36, paddingTop = 10, paddingRight = 10;
+  var maxVal = Math.max.apply(null, data.reduce(function(a, d) {
+    return a.concat(keys.map(function(k) { return d[k] || 0; }));
+  }, [1]));
+  var barW = 13, barGap = 3, groupGap = 18;
+  var groupW = keys.length * (barW + barGap) - barGap + groupGap;
+  var innerW = data.length * groupW - groupGap;
+  var totalW = innerW + paddingLeft + paddingRight;
+  var innerH = height - paddingTop - paddingBottom;
+  var yTicks = 5, tickStep = Math.ceil(maxVal / yTicks);
+  var ticks = [];
+  for (var i = 0; i <= yTicks; i++) { var t = i * tickStep; if (t <= maxVal + tickStep) ticks.push(t); }
+
+  return h("div", { style:{ position:"relative" } },
+    h("svg", { width:"100%", viewBox:"0 0 "+totalW+" "+height, style:{ overflow:"visible" } },
+      ticks.map(function(t) {
+        var y = paddingTop + innerH - (t / maxVal) * innerH;
+        return h(Fragment, { key:t },
+          h("line", { x1:paddingLeft, x2:paddingLeft+innerW, y1:y, y2:y, stroke:"#f0f0f0", strokeWidth:"1" }),
+          h("text", { x:paddingLeft-5, y:y+4, textAnchor:"end", fontSize:"10", fill:"#9ca3af" }, t)
+        );
+      }),
+      data.map(function(d, gi) {
+        var groupX = paddingLeft + gi * groupW;
+        return h(Fragment, { key:gi },
+          keys.map(function(k, ki) {
+            var val = d[k] || 0;
+            var bh = (val / maxVal) * innerH;
+            var bx = groupX + ki * (barW + barGap);
+            var by = paddingTop + innerH - bh;
+            return h("rect", {
+              key:ki, x:bx, y:by, width:barW, height:bh, fill:colors[ki], rx:"2",
+              style:{ cursor:"pointer", opacity:(tooltip&&tooltip.gi===gi&&tooltip.ki===ki)?0.8:1 },
+              onMouseEnter:function() { setTooltip({ gi:gi, ki:ki, val:val, label:labels[ki], group:d.label, x:bx+barW/2, y:by }); },
+              onMouseLeave:function() { setTooltip(null); }
+            });
+          }),
+          h("text", {
+            x:groupX+(keys.length*(barW+barGap))/2-barGap/2,
+            y:paddingTop+innerH+16, textAnchor:"middle", fontSize:"10", fill:"#6b7280"
+          }, d.label)
+        );
+      }),
+      h("line", { x1:paddingLeft, x2:paddingLeft, y1:paddingTop, y2:paddingTop+innerH, stroke:"#e5e7eb", strokeWidth:"1" }),
+      h("line", { x1:paddingLeft, x2:paddingLeft+innerW, y1:paddingTop+innerH, y2:paddingTop+innerH, stroke:"#e5e7eb", strokeWidth:"1" }),
+      tooltip && h(Fragment, null,
+        h("rect", { x:tooltip.x-38, y:tooltip.y-32, width:"76", height:"24", rx:"4", fill:"white", stroke:"#e5e7eb", strokeWidth:"1" }),
+        h("text", { x:tooltip.x, y:tooltip.y-15, textAnchor:"middle", fontSize:"11", fill:"#374151", fontWeight:"600" },
+          tooltip.label+": "+tooltip.val)
+      )
+    ),
+    h("div", { style:{ display:"flex", gap:"14px", flexWrap:"wrap", marginTop:"6px", paddingLeft:paddingLeft+"px" } },
+      labels.map(function(l, i) {
+        return h("div", { key:i, style:{ display:"flex", alignItems:"center", gap:"5px", fontSize:"11px", color:"#6b7280" } },
+          h("div", { style:{ width:"10px", height:"10px", borderRadius:"2px", background:colors[i], flexShrink:0 } }),
+          l
+        );
+      })
+    )
+  );
+}
+
+function LineChartSVG(props) {
+  var data = props.data, keys = props.keys, colors = props.colors, labels = props.labels;
+  var height = props.height || 220;
+  var tooltip = useState(null);
+  var setTooltip = tooltip[1]; tooltip = tooltip[0];
+
+  var paddingLeft = 36, paddingBottom = 36, paddingTop = 10, paddingRight = 20;
+  var maxVal = Math.max.apply(null, data.reduce(function(a, d) {
+    return a.concat(keys.map(function(k) { return d[k] || 0; }));
+  }, [1]));
+  var totalW = 600;
+  var innerW = totalW - paddingLeft - paddingRight;
+  var innerH = height - paddingTop - paddingBottom;
+  var xStep = data.length > 1 ? innerW / (data.length - 1) : 0;
+  var yTicks = 4, tickStep = Math.ceil(maxVal / yTicks);
+  var ticks = [];
+  for (var i = 0; i <= yTicks; i++) { var t = i * tickStep; if (t <= maxVal + tickStep) ticks.push(t); }
+  var getX = function(i) { return paddingLeft + i * xStep; };
+  var getY = function(val) { return paddingTop + innerH - (val / maxVal) * innerH; };
+
+  return h("div", { style:{ position:"relative" } },
+    h("svg", { width:"100%", viewBox:"0 0 "+totalW+" "+height, style:{ overflow:"visible" } },
+      ticks.map(function(t) {
+        var y = getY(t);
+        return h(Fragment, { key:t },
+          h("line", { x1:paddingLeft, x2:paddingLeft+innerW, y1:y, y2:y, stroke:"#f0f0f0", strokeWidth:"1" }),
+          h("text", { x:paddingLeft-5, y:y+4, textAnchor:"end", fontSize:"10", fill:"#9ca3af" }, t)
+        );
+      }),
+      keys.map(function(k, ki) {
+        var pts = data.map(function(d, i) { return getX(i)+","+(getY(d[k] || 0)); }).join(" ");
+        return h(Fragment, { key:ki },
+          h("polyline", {
+            points:pts, fill:"none", stroke:colors[ki],
+            strokeWidth: ki===keys.length-1?"2.5":ki===0?"2":"1.5",
+            strokeDasharray: ki===1?"5 3":"none"
+          }),
+          data.map(function(d, i) {
+            if (d[k] === undefined) return null;
+            return h("circle", {
+              key:i, cx:getX(i), cy:getY(d[k]||0), r: ki===1?0:4,
+              fill:"white", stroke:colors[ki], strokeWidth:"2",
+              style:{ cursor:"pointer" },
+              onMouseEnter:function() { setTooltip({ ki:ki, i:i, val:d[k], label:labels[ki], group:d.label }); },
+              onMouseLeave:function() { setTooltip(null); }
+            });
+          })
+        );
+      }),
+      data.map(function(d, i) {
+        return h("text", { key:i, x:getX(i), y:paddingTop+innerH+16, textAnchor:"middle", fontSize:"10", fill:"#6b7280" }, d.label);
+      }),
+      h("line", { x1:paddingLeft, x2:paddingLeft, y1:paddingTop, y2:paddingTop+innerH, stroke:"#e5e7eb", strokeWidth:"1" }),
+      h("line", { x1:paddingLeft, x2:paddingLeft+innerW, y1:paddingTop+innerH, y2:paddingTop+innerH, stroke:"#e5e7eb", strokeWidth:"1" }),
+      tooltip && (function() {
+        var tx = getX(tooltip.i), ty = getY(tooltip.val);
+        return h(Fragment, null,
+          h("rect", { x:tx-40, y:ty-32, width:"80", height:"24", rx:"4", fill:"white", stroke:"#e5e7eb", strokeWidth:"1" }),
+          h("text", { x:tx, y:ty-15, textAnchor:"middle", fontSize:"11", fill:"#374151", fontWeight:"600" },
+            tooltip.label+": "+tooltip.val)
+        );
+      })()
+    ),
+    h("div", { style:{ display:"flex", gap:"14px", flexWrap:"wrap", marginTop:"6px", paddingLeft:paddingLeft+"px" } },
+      labels.map(function(l, i) {
+        return h("div", { key:i, style:{ display:"flex", alignItems:"center", gap:"5px", fontSize:"11px", color:"#6b7280" } },
+          h("div", { style:{ width:i===1?24:10, height:"2px", background:colors[i], flexShrink:0, borderTop:i===1?"2px dashed "+colors[i]:"none" } }),
+          l
+        );
+      })
+    )
+  );
+}
+
+// ─── Shared UI ────────────────────────────────────────────────────────────────
+var AV_COLORS = ["#3b82f6","#a855f7","#22c55e","#f59e0b","#f43f5e","#14b8a6"];
+
+function Avatar(props) {
+  var sz = props.size === "lg" ? { width:36, height:36, fontSize:13 } : { width:28, height:28, fontSize:11 };
+  return h("div", {
+    style: Object.assign({}, sz, {
+      background: AV_COLORS[(props.idx||0) % AV_COLORS.length],
+      borderRadius:"50%", display:"flex", alignItems:"center", justifyContent:"center",
+      color:"white", fontWeight:700, flexShrink:0
+    })
+  }, props.initials);
+}
+
+function StatCard(props) {
+  var colors = {
+    blue:  { bg:"#eff6ff", text:"#1d4ed8", border:"#bfdbfe" },
+    green: { bg:"#f0fdf4", text:"#15803d", border:"#bbf7d0" },
+    amber: { bg:"#fffbeb", text:"#b45309", border:"#fde68a" },
+    purple:{ bg:"#faf5ff", text:"#7e22ce", border:"#e9d5ff" },
+  };
+  var s = colors[props.color] || colors.blue;
+  return h("div", { style:{ background:s.bg, borderColor:s.border, color:s.text, border:"1px solid", borderRadius:12, padding:"14px 16px" } },
+    h("div", { style:{ fontSize:26, fontWeight:700 } }, props.value),
+    h("div", { style:{ fontSize:13, fontWeight:600, marginTop:2 } }, props.label),
+    props.sub && h("div", { style:{ fontSize:11, marginTop:3, opacity:0.7 } }, props.sub)
+  );
+}
+
+function Badge(props) {
+  var colors = {
+    green: { bg:"#dcfce7", text:"#15803d" },
+    red:   { bg:"#fee2e2", text:"#dc2626" },
+    amber: { bg:"#fef3c7", text:"#b45309" },
+    gray:  { bg:"#f3f4f6", text:"#6b7280" },
+    blue:  { bg:"#dbeafe", text:"#1d4ed8" },
+    purple:{ bg:"#f5f3ff", text:"#6d28d9" },
+  };
+  var s = colors[props.color] || colors.gray;
+  return h("span", {
+    style:{ background:s.bg, color:s.text, padding:"2px 8px", borderRadius:999,
+      fontSize:11, fontWeight:600, whiteSpace:"nowrap", display:"inline-flex", alignItems:"center" }
+  }, props.children);
+}
+
+// ─── Forecast Suggestion Banner ───────────────────────────────────────────────
+function SuggestionBanner(props) {
+  var sug = props.suggestion;
+  var onApply = props.onApply;
+  if (!sug) return null;
+
+  return h("div", {
+    style:{
+      background:"linear-gradient(135deg,#f5f3ff 0%,#ede9fe 100%)",
+      border:"1px solid #c4b5fd", borderRadius:12, padding:"14px 16px", marginBottom:16
+    }
+  },
+    h("div", { style:{ display:"flex", alignItems:"flex-start", justifyContent:"space-between", gap:10, flexWrap:"wrap" } },
+      h("div", null,
+        h("div", { style:{ fontSize:13, fontWeight:700, color:"#5b21b6", marginBottom:4, display:"flex", alignItems:"center", gap:6 } },
+          h("span", null, "✨"),
+          "AI Forecast Suggestion"
+        ),
+        h("div", { style:{ fontSize:12, color:"#6d28d9", marginBottom:10 } },
+          "Based on your last "+sug.weeksAnalyzed+" weeks of data (avg. actual: "+sug.avgActual+" meetings)"
+        ),
+        h("div", { style:{ display:"flex", gap:16, flexWrap:"wrap" } },
+          [
+            { label:"Commit",      val:sug.commit },
+            { label:"Most Likely", val:sug.mostLikely },
+            { label:"Best Case",   val:sug.bestCase },
+          ].map(function(item) {
+            return h("div", { key:item.label, style:{ textAlign:"center" } },
+              h("div", { style:{ fontSize:22, fontWeight:800, color:"#4c1d95" } }, item.val),
+              h("div", { style:{ fontSize:11, color:"#7c3aed", fontWeight:600 } }, item.label)
+            );
+          })
+        )
+      ),
+      h("button", {
+        onClick: onApply,
+        style:{
+          background:"#7c3aed", color:"white", border:"none", borderRadius:8,
+          padding:"8px 14px", fontSize:12, fontWeight:700, cursor:"pointer",
+          whiteSpace:"nowrap", flexShrink:0, transition:"background 0.2s"
+        },
+        onMouseEnter:function(e){ e.target.style.background="#6d28d9"; },
+        onMouseLeave:function(e){ e.target.style.background="#7c3aed"; }
+      }, "Apply Suggestion")
+    )
+  );
+}
+
+// ─── Individual Forecast ──────────────────────────────────────────────────────
+function IndividualView(props) {
+  var currentBDR = props.currentBDR, setBDR = props.setBDR;
+  var selectedWeek = props.selectedWeek;
+  var forecasts = props.forecasts, setForecasts = props.setForecasts;
+
+  var existing = forecasts.find(function(f){ return f.bdrId===currentBDR.id && f.weekStart===selectedWeek.weekStart; });
+  var isCurrent = selectedWeek.weekStart === WEEKS[0].weekStart;
+
+  var formState = useState({ commit:"", mostLikely:"", bestCase:"", weeklyStrongLeads:"", prospectingPlan:"" });
+  var form = formState[0], setForm = formState[1];
+  var submittedState = useState(false);
+  var submitted = submittedState[0], setSubmitted = submittedState[1];
+
+  // Forecast suggestion (only shown when filling current week)
+  var suggestion = isCurrent ? getRepForecastSuggestion(currentBDR.id, forecasts) : null;
+
+  useEffect(function() {
+    var f = forecasts.find(function(x){ return x.bdrId===currentBDR.id && x.weekStart===selectedWeek.weekStart; });
+    setForm({
+      commit: f ? f.commit : "",
+      mostLikely: f ? f.mostLikely : "",
+      bestCase: f ? f.bestCase : "",
+      weeklyStrongLeads: f ? f.weeklyStrongLeads : "",
+      prospectingPlan: f ? f.prospectingPlan : ""
+    });
+    setSubmitted(false);
+  }, [currentBDR.id, selectedWeek.weekStart]);
+
+  var set = function(field) {
+    return function(e) { setForm(function(p) { var n=Object.assign({},p); n[field]=e.target.value; return n; }); };
+  };
+
+  var isValid = form.commit !== "" && form.mostLikely !== "" && form.bestCase !== "";
+
+  var applySuggestion = function() {
+    if (!suggestion) return;
+    setForm(function(p) {
+      return Object.assign({}, p, {
+        commit: String(suggestion.commit),
+        mostLikely: String(suggestion.mostLikely),
+        bestCase: String(suggestion.bestCase)
+      });
+    });
+  };
+
+  var submit = function() {
+    var e = {
+      bdrId: currentBDR.id, weekStart: selectedWeek.weekStart,
+      commit: parseInt(form.commit)||0, mostLikely: parseInt(form.mostLikely)||0,
+      bestCase: parseInt(form.bestCase)||0, weeklyStrongLeads: parseInt(form.weeklyStrongLeads)||0,
+      prospectingPlan: form.prospectingPlan
+    };
+    setForecasts(function(prev) {
+      return prev.filter(function(f){ return !(f.bdrId===currentBDR.id && f.weekStart===selectedWeek.weekStart); }).concat([e]);
+    });
+    setSubmitted(true);
+  };
+
+  var inpStyle = function(disabled) {
+    return {
+      width:"100%", border:"1px solid #d1d5db", borderRadius:10, padding:"8px 12px",
+      fontSize:13, outline:"none",
+      background: disabled ? "#f9fafb" : "white",
+      color: disabled ? "#9ca3af" : "#111827"
+    };
+  };
+
+  return h("div", { style:{ maxWidth:600, margin:"0 auto" } },
+    // Demo switcher
+    h("div", {
+      style:{ background:"#fffbeb", border:"1px solid #fde68a", borderRadius:12, padding:"10px 14px",
+        marginBottom:16, display:"flex", alignItems:"center", gap:8, flexWrap:"wrap" }
+    },
+      h("span", { style:{ fontSize:13, color:"#b45309", fontWeight:600 } }, "👤 Demo — viewing as:"),
+      h("select", {
+        value: currentBDR.id,
+        onChange: function(e){ setBDR(BDR_REPS.find(function(r){ return r.id===parseInt(e.target.value); })); },
+        style:{ marginLeft:"auto", fontSize:13, border:"1px solid #fcd34d", borderRadius:8,
+          padding:"4px 8px", background:"white", cursor:"pointer" }
+      }, BDR_REPS.map(function(r){ return h("option", { key:r.id, value:r.id }, r.name); }))
+    ),
+    h("div", {
+      style:{ background:"white", borderRadius:16, border:"1px solid #e5e7eb",
+        boxShadow:"0 1px 4px rgba(0,0,0,0.06)", overflow:"hidden" }
+    },
+      // Header
+      h("div", {
+        style:{ padding:"18px 24px", borderBottom:"1px solid #f3f4f6",
+          display:"flex", alignItems:"center", gap:12, flexWrap:"wrap" }
+      },
+        h(Avatar, { initials:currentBDR.avatar, idx:currentBDR.id-1, size:"lg" }),
+        h("div", null,
+          h("div", { style:{ fontWeight:700, fontSize:15, color:"#111827" } }, currentBDR.name),
+          h("div", { style:{ fontSize:13, color:"#6b7280", marginTop:1 } },
+            selectedWeek.label,
+            selectedWeek.tag && h("span", {
+              style:{ marginLeft:8, fontSize:11, fontWeight:600, color:"#2563eb",
+                background:"#eff6ff", padding:"2px 8px", borderRadius:999 }
+            }, selectedWeek.tag)
+          )
+        ),
+        existing && h("div", { style:{ marginLeft:"auto" } }, h(Badge, { color:"green" }, "✓ Submitted"))
+      ),
+      // Success message
+      submitted && h("div", {
+        style:{ margin:"16px 24px 0", background:"#f0fdf4", border:"1px solid #bbf7d0",
+          color:"#15803d", borderRadius:10, padding:"10px 14px", fontSize:13, fontWeight:600 }
+      }, "✓ Forecast submitted for "+selectedWeek.label+"."),
+      // CRM read-only section
+      h("div", { style:{ padding:"20px 24px 0" } },
+        h("div", { style:{ fontSize:11, fontWeight:700, color:"#9ca3af", textTransform:"uppercase",
+          letterSpacing:"0.05em", marginBottom:10 } }, "CRM — Auto-populated (read-only)"),
+        h("div", { style:{ display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:10, marginBottom:20 } },
+          [
+            { label:"Current SQLs",        value:currentBDR.currentSQLs },
+            { label:"Current SALs",        value:currentBDR.currentSALs },
+            { label:"Monthly Strong Leads", value:currentBDR.monthlyStrongLeads },
+          ].map(function(item) {
+            return h("div", { key:item.label,
+              style:{ background:"#f9fafb", border:"1px solid #e5e7eb", borderRadius:10, padding:"10px 12px" } },
+              h("div", { style:{ fontSize:24, fontWeight:700, color:"#1f2937" } }, item.value),
+              h("div", { style:{ fontSize:11, color:"#6b7280", marginTop:2 } }, item.label)
+            );
+          })
+        )
+      ),
+      // Manual entry section
+      h("div", { style:{ padding:"0 24px 24px" } },
+        h("div", { style:{ fontSize:11, fontWeight:700, color:"#9ca3af", textTransform:"uppercase",
+          letterSpacing:"0.05em", marginBottom:10 } }, "Your Forecast — Manual Entry"),
+        // Suggestion banner (only current week, only if data available)
+        isCurrent && h(SuggestionBanner, { suggestion:suggestion, onApply:applySuggestion }),
+        // Forecast number inputs
+        h("div", { style:{ display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:10, marginBottom:14 } },
+          [
+            { label:"Commit",      field:"commit",      hint:"Conservative floor" },
+            { label:"Most Likely", field:"mostLikely",  hint:"Best estimate" },
+            { label:"Best Case",   field:"bestCase",    hint:"Upside" },
+          ].map(function(item) {
+            return h("div", { key:item.field },
+              h("label", { style:{ display:"block", fontSize:13, fontWeight:600, color:"#374151", marginBottom:4 } },
+                item.label, " ",
+                h("span", { style:{ color:"#f87171" } }, "*")
+              ),
+              h("input", {
+                type:"number", min:"0", value:form[item.field],
+                onChange:set(item.field), placeholder:"0", disabled:!isCurrent,
+                style: inpStyle(!isCurrent)
+              }),
+              // Suggestion hint
+              isCurrent && suggestion && h("div", {
+                style:{ fontSize:11, color:"#8b5cf6", marginTop:3, fontWeight:500 }
+              }, "Suggested: " + (item.field==="commit"?suggestion.commit:item.field==="mostLikely"?suggestion.mostLikely:suggestion.bestCase)),
+              !isCurrent && h("div", { style:{ fontSize:11, color:"#9ca3af", marginTop:3 } }, item.hint)
+            );
+          })
+        ),
+        // Strong leads
+        h("div", { style:{ marginBottom:14 } },
+          h("label", { style:{ display:"block", fontSize:13, fontWeight:600, color:"#374151", marginBottom:4 } },
+            "This Week's Strong Leads"),
+          h("input", {
+            type:"number", min:"0", value:form.weeklyStrongLeads,
+            onChange:set("weeklyStrongLeads"), placeholder:"0", disabled:!isCurrent,
+            style: Object.assign({}, inpStyle(!isCurrent), { width:160 })
+          })
+        ),
+        // Prospecting plan
+        h("div", { style:{ marginBottom:20 } },
+          h("label", { style:{ display:"block", fontSize:13, fontWeight:600, color:"#374151", marginBottom:4 } },
+            "Prospecting Plan"),
+          h("textarea", {
+            rows:3, value:form.prospectingPlan, onChange:set("prospectingPlan"), disabled:!isCurrent,
+            placeholder:"Describe your outreach strategy for the week...",
+            style:{ width:"100%", border:"1px solid #d1d5db", borderRadius:10, padding:"8px 12px",
+              fontSize:13, outline:"none", resize:"none",
+              background:!isCurrent?"#f9fafb":"white", color:!isCurrent?"#9ca3af":"#111827" }
+          })
+        ),
+        isCurrent
+          ? h("button", {
+              onClick:submit, disabled:!isValid,
+              style:{ width:"100%", background:isValid?"#2563eb":"#d1d5db", color:"white",
+                fontWeight:700, padding:"11px", borderRadius:10, border:"none",
+                fontSize:14, cursor:isValid?"pointer":"not-allowed", transition:"background 0.2s" }
+            }, existing ? "Update Forecast" : "Submit Forecast")
+          : h("div", { style:{ textAlign:"center", fontSize:13, color:"#9ca3af", padding:"8px" } },
+              "Past week — read only")
+      )
+    )
+  );
+}
+
+// ─── Team Summary ─────────────────────────────────────────────────────────────
+function TeamView(props) {
+  var selectedWeek = props.selectedWeek, forecasts = props.forecasts;
+  var rows = BDR_REPS.map(function(rep, idx) {
+    return Object.assign({}, rep, {
+      forecast: forecasts.find(function(x){ return x.bdrId===rep.id && x.weekStart===selectedWeek.weekStart; }),
+      idx: idx
+    });
+  });
+  var submitted = rows.filter(function(r){ return r.forecast; });
+  var T = submitted.reduce(function(a, r) {
+    return {
+      commit:              a.commit + (r.forecast.commit||0),
+      mostLikely:          a.mostLikely + (r.forecast.mostLikely||0),
+      bestCase:            a.bestCase + (r.forecast.bestCase||0),
+      weeklyStrongLeads:   a.weeklyStrongLeads + (r.forecast.weeklyStrongLeads||0),
+      currentSQLs:         a.currentSQLs + r.currentSQLs,
+      currentSALs:         a.currentSALs + r.currentSALs,
+    };
+  }, { commit:0, mostLikely:0, bestCase:0, weeklyStrongLeads:0, currentSQLs:0, currentSALs:0 });
+
+  var th = { padding:"10px 14px", fontSize:11, fontWeight:700, color:"#6b7280",
+    textTransform:"uppercase", letterSpacing:"0.05em", textAlign:"center",
+    background:"#f9fafb", whiteSpace:"nowrap" };
+  var td = function(center, extra) {
+    return Object.assign({ padding:"12px 14px", textAlign:center?"center":"left",
+      fontSize:13, color:"#374151", verticalAlign:"middle" }, extra||{});
+  };
+
+  return h("div", { style:{ display:"flex", flexDirection:"column", gap:16 } },
+    h("div", { style:{ display:"grid", gridTemplateColumns:"repeat(2,1fr)", gap:12 } },
+      h(StatCard, { label:"Submitted", value:submitted.length+"/"+BDR_REPS.length,
+        sub:(BDR_REPS.length-submitted.length)+" pending",
+        color:submitted.length===BDR_REPS.length?"green":"amber" }),
+      h(StatCard, { label:"Team Commit", value:T.commit, sub:"Conservative floor", color:"blue" }),
+      h(StatCard, { label:"Most Likely", value:T.mostLikely, sub:"Best estimate", color:"purple" }),
+      h(StatCard, { label:"Best Case",   value:T.bestCase,   sub:"Upside", color:"green" })
+    ),
+    h("div", {
+      style:{ background:"white", borderRadius:16, border:"1px solid #e5e7eb",
+        boxShadow:"0 1px 4px rgba(0,0,0,0.06)", overflow:"hidden" }
+    },
+      h("div", {
+        style:{ padding:"14px 20px", borderBottom:"1px solid #f3f4f6",
+          display:"flex", alignItems:"center", justifyContent:"space-between", flexWrap:"wrap", gap:8 }
+      },
+        h("span", { style:{ fontWeight:700, fontSize:15, color:"#111827" } },
+          "BDR Submissions — "+selectedWeek.label),
+        submitted.length < BDR_REPS.length &&
+          h(Badge, { color:"amber" }, "⚠ "+(BDR_REPS.length-submitted.length)+" missing")
+      ),
+      h("div", { style:{ overflowX:"auto" } },
+        h("table", { style:{ width:"100%", borderCollapse:"collapse", fontSize:13 } },
+          h("thead", null,
+            h("tr", { style:{ borderBottom:"1px solid #f3f4f6" } },
+              h("th", { style:Object.assign({},th,{textAlign:"left"}) }, "Rep"),
+              h("th", { style:th }, "Curr. SQLs"),
+              h("th", { style:th }, "Curr. SALs"),
+              h("th", { style:th }, "Commit"),
+              h("th", { style:th }, "Most Likely"),
+              h("th", { style:th }, "Best Case"),
+              h("th", { style:th }, "Strong Leads"),
+              h("th", { style:Object.assign({},th,{textAlign:"left"}) }, "Prospecting Plan"),
+              h("th", { style:th }, "Status")
+            )
+          ),
+          h("tbody", null,
+            rows.map(function(row) {
+              return h("tr", { key:row.id,
+                style:{ borderBottom:"1px solid #f9fafb", background:!row.forecast?"rgba(254,242,242,0.4)":"white" }
+              },
+                h("td", { style:Object.assign({},td(false),{padding:"12px 14px 12px 20px"}) },
+                  h("div", { style:{ display:"flex", alignItems:"center", gap:8 } },
+                    h(Avatar, { initials:row.avatar, idx:row.idx }),
+                    h("span", { style:{ fontWeight:600, color:"#111827" } }, row.name)
+                  )
+                ),
+                h("td", { style:td(true) }, row.currentSQLs),
+                h("td", { style:td(true) }, row.currentSALs),
+                row.forecast ? [
+                  h("td", { key:"c",  style:Object.assign({},td(true),{fontWeight:700}) }, row.forecast.commit),
+                  h("td", { key:"ml", style:Object.assign({},td(true),{fontWeight:700,color:"#2563eb"}) }, row.forecast.mostLikely),
+                  h("td", { key:"bc", style:Object.assign({},td(true),{fontWeight:700,color:"#16a34a"}) }, row.forecast.bestCase),
+                  h("td", { key:"sl", style:td(true) }, row.forecast.weeklyStrongLeads),
+                  h("td", { key:"pp", style:Object.assign({},td(false),{maxWidth:220}) },
+                    row.forecast.prospectingPlan && row.forecast.prospectingPlan !== "..."
+                      ? h("span", { style:{ display:"-webkit-box", WebkitLineClamp:2,
+                          WebkitBoxOrient:"vertical", overflow:"hidden",
+                          lineHeight:1.4, fontSize:12, color:"#6b7280" } }, row.forecast.prospectingPlan)
+                      : h("span", { style:{ color:"#d1d5db", fontStyle:"italic", fontSize:12 } }, "—")
+                  ),
+                  h("td", { key:"st", style:td(true) }, h(Badge, { color:"green" }, "✓ Done"))
+                ] : [
+                  h("td", { key:"ns", colSpan:5,
+                    style:Object.assign({},td(true),{color:"#d1d5db",fontStyle:"italic",fontSize:12}) },
+                    "Not submitted"),
+                  h("td", { key:"ms", style:td(true) }, h(Badge, { color:"red" }, "Missing"))
+                ]
+              );
+            }),
+            h("tr", { style:{ borderTop:"2px solid #e5e7eb", background:"#f9fafb" } },
+              h("td", { style:Object.assign({},td(false),{padding:"12px 14px 12px 20px",
+                fontSize:11, fontWeight:700, color:"#6b7280", textTransform:"uppercase", letterSpacing:"0.05em"}) },
+                "TOTALS ("+submitted.length+" submitted)"),
+              h("td", { style:Object.assign({},td(true),{fontWeight:700}) }, T.currentSQLs),
+              h("td", { style:Object.assign({},td(true),{fontWeight:700}) }, T.currentSALs),
+              h("td", { style:Object.assign({},td(true),{fontWeight:700}) }, T.commit),
+              h("td", { style:Object.assign({},td(true),{fontWeight:700,color:"#2563eb"}) }, T.mostLikely),
+              h("td", { style:Object.assign({},td(true),{fontWeight:700,color:"#16a34a"}) }, T.bestCase),
+              h("td", { style:Object.assign({},td(true),{fontWeight:700}) }, T.weeklyStrongLeads),
+              h("td", { colSpan:2 })
+            )
+          )
+        )
+      )
+    )
+  );
+}
+
+// ─── Forecast Accuracy ────────────────────────────────────────────────────────
+function AccuracyView(props) {
+  var forecasts = props.forecasts;
+  var weeksWithActuals = WEEKS.slice(2);
+  var trendData = weeksWithActuals.slice().reverse().map(function(w) {
+    var wf = forecasts.filter(function(f){ return f.weekStart===w.weekStart && typeof f.actual==="number"; });
+    return {
+      label: w.label.split("–")[0].trim(),
+      Commit:        wf.reduce(function(s,f){ return s+f.commit; }, 0),
+      "Most Likely": wf.reduce(function(s,f){ return s+f.mostLikely; }, 0),
+      "Best Case":   wf.reduce(function(s,f){ return s+f.bestCase; }, 0),
+      Actual:        wf.reduce(function(s,f){ return s+(f.actual||0); }, 0),
+    };
+  });
+  var repAccuracy = BDR_REPS.map(function(rep, idx) {
+    var rf = forecasts.filter(function(f){ return f.bdrId===rep.id && typeof f.actual==="number"; });
+    var totalActual = rf.reduce(function(s,f){ return s+(f.actual||0); }, 0);
+    var totalCommit = rf.reduce(function(s,f){ return s+f.commit; }, 0);
+    var score = totalCommit > 0 ? Math.round((totalActual/totalCommit)*100) : null;
+    return Object.assign({}, rep, { idx:idx, score:score, totalActual:totalActual, totalCommit:totalCommit });
+  });
+  var scoreColor = function(s) {
+    return s>=100?"#16a34a":s>=80?"#2563eb":s>=60?"#d97706":"#dc2626";
+  };
+
+  return h("div", { style:{ display:"flex", flexDirection:"column", gap:16 } },
+    // Rep score cards
+    h("div", { style:{ background:"white", borderRadius:16, border:"1px solid #e5e7eb",
+      boxShadow:"0 1px 4px rgba(0,0,0,0.06)", overflow:"hidden" } },
+      h("div", { style:{ padding:"14px 20px", borderBottom:"1px solid #f3f4f6" } },
+        h("div", { style:{ fontWeight:700, fontSize:15, color:"#111827" } }, "Accuracy Scores — Commit vs. Actual"),
+        h("div", { style:{ fontSize:12, color:"#9ca3af", marginTop:2 } }, "Based on last 4 weeks of completed data")
+      ),
+      h("div", { style:{ padding:20, display:"grid", gridTemplateColumns:"repeat(3,1fr)", gap:12 } },
+        repAccuracy.map(function(rep) {
+          return h("div", { key:rep.id,
+            style:{ border:"1px solid #e5e7eb", borderRadius:12, padding:"14px 12px", textAlign:"center" } },
+            h("div", { style:{ display:"flex", justifyContent:"center" } },
+              h(Avatar, { initials:rep.avatar, idx:rep.idx, size:"lg" })),
+            h("div", { style:{ fontWeight:700, fontSize:13, color:"#111827", marginTop:6 } },
+              rep.name.split(" ")[0]),
+            rep.score !== null
+              ? h(Fragment, null,
+                  h("div", { style:{ fontSize:26, fontWeight:800, color:scoreColor(rep.score), marginTop:4 } }, rep.score+"%"),
+                  h("div", { style:{ fontSize:11, color:"#9ca3af", marginTop:2 } },
+                    rep.totalActual+" actual / "+rep.totalCommit+" commit")
+                )
+              : h("div", { style:{ fontSize:12, color:"#9ca3af", marginTop:8 } }, "No data")
+          );
+        })
+      )
+    ),
+    // Bar chart
+    h("div", { style:{ background:"white", borderRadius:16, border:"1px solid #e5e7eb",
+      boxShadow:"0 1px 4px rgba(0,0,0,0.06)", padding:20 } },
+      h("div", { style:{ fontWeight:700, fontSize:15, color:"#111827", marginBottom:2 } },
+        "Team Forecast vs. Actual — Week over Week"),
+      h("div", { style:{ fontSize:12, color:"#9ca3af", marginBottom:16 } },
+        "Commit / Most Likely / Best Case vs. actual closed"),
+      h(GroupedBarChart, { data:trendData, keys:["Commit","Most Likely","Best Case","Actual"],
+        colors:CHART_COLORS, labels:CHART_LABELS })
+    ),
+    // Line chart
+    h("div", { style:{ background:"white", borderRadius:16, border:"1px solid #e5e7eb",
+      boxShadow:"0 1px 4px rgba(0,0,0,0.06)", padding:20 } },
+      h("div", { style:{ fontWeight:700, fontSize:15, color:"#111827", marginBottom:2 } },
+        "Commit vs. Actual — Trend"),
+      h("div", { style:{ fontSize:12, color:"#9ca3af", marginBottom:16 } },
+        "How closely does team commit track actual results?"),
+      h(LineChartSVG, {
+        data:trendData, keys:["Commit","Most Likely","Actual"],
+        colors:["#94a3b8","#60a5fa","#1d4ed8"],
+        labels:["Commit","Most Likely (est.)","Actual"]
+      })
+    )
+  );
+}
+
+// ─── Historical ───────────────────────────────────────────────────────────────
+function HistoricalView(props) {
+  var forecasts = props.forecasts;
+  var filterRepState = useState("all");
+  var filterRep = filterRepState[0], setFilterRep = filterRepState[1];
+  var filterMonthState = useState("all");
+  var filterMonth = filterMonthState[0], setFilterMonth = filterMonthState[1];
+
+  var rows = [];
+  WEEKS.forEach(function(week) {
+    if (filterMonth !== "all") {
+      if (filterMonth==="mar" && !week.weekStart.startsWith("2026-03")) return;
+      if (filterMonth==="feb" && !week.weekStart.startsWith("2026-02")) return;
+    }
+    BDR_REPS.forEach(function(rep) {
+      if (filterRep !== "all" && rep.id !== parseInt(filterRep)) return;
+      var f = forecasts.find(function(x){ return x.bdrId===rep.id && x.weekStart===week.weekStart; });
+      if (f) rows.push({ week:week, rep:rep, forecast:f });
+    });
+  });
+
+  var exportCSV = function() {
+    var hdr = "Week,Rep,SQLs,SALs,Commit,Most Likely,Best Case,Strong Leads,Prospecting Plan\n";
+    var body = rows.map(function(r) {
+      return '"'+r.week.label+'","'+r.rep.name+'",'+r.rep.currentSQLs+','+r.rep.currentSALs+','+
+        r.forecast.commit+','+r.forecast.mostLikely+','+r.forecast.bestCase+','+
+        r.forecast.weeklyStrongLeads+',"'+(r.forecast.prospectingPlan||"")+'"';
+    }).join("\n");
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([hdr+body], { type:"text/csv" }));
+    a.download = "bdr_forecast_history.csv"; a.click();
+  };
+
+  var sel = function(extra) {
+    return Object.assign({ fontSize:13, border:"1px solid #d1d5db", borderRadius:8,
+      padding:"6px 10px", outline:"none", cursor:"pointer" }, extra||{});
+  };
+  var th = { padding:"10px 14px", fontSize:11, fontWeight:700, color:"#6b7280",
+    textTransform:"uppercase", letterSpacing:"0.05em", textAlign:"center",
+    background:"#f9fafb", whiteSpace:"nowrap" };
+  var td = function(center) {
+    return { padding:"11px 14px", textAlign:center?"center":"left", fontSize:13, color:"#374151", verticalAlign:"middle" };
+  };
+
+  return h("div", { style:{ display:"flex", flexDirection:"column", gap:14 } },
+    h("div", { style:{ background:"white", borderRadius:14, border:"1px solid #e5e7eb",
+      padding:"14px 20px", display:"flex", flexWrap:"wrap", alignItems:"center", gap:14 } },
+      h("div", { style:{ display:"flex", alignItems:"center", gap:8 } },
+        h("label", { style:{ fontSize:13, fontWeight:600, color:"#6b7280" } }, "Rep:"),
+        h("select", { value:filterRep, onChange:function(e){ setFilterRep(e.target.value); }, style:sel() },
+          h("option", { value:"all" }, "All Reps"),
+          BDR_REPS.map(function(r){ return h("option", { key:r.id, value:r.id }, r.name); })
+        )
+      ),
+      h("div", { style:{ display:"flex", alignItems:"center", gap:8 } },
+        h("label", { style:{ fontSize:13, fontWeight:600, color:"#6b7280" } }, "Month:"),
+        h("select", { value:filterMonth, onChange:function(e){ setFilterMonth(e.target.value); }, style:sel() },
+          h("option", { value:"all" }, "All Months"),
+          h("option", { value:"mar" }, "March 2026"),
+          h("option", { value:"feb" }, "February 2026")
+        )
+      ),
+      h("button", { onClick:exportCSV,
+        style:sel({ marginLeft:"auto", background:"#f3f4f6", border:"1px solid #e5e7eb",
+          fontWeight:600, color:"#374151", display:"flex", alignItems:"center", gap:6 }) },
+        "↓ Export CSV")
+    ),
+    h("div", { style:{ background:"white", borderRadius:16, border:"1px solid #e5e7eb",
+      boxShadow:"0 1px 4px rgba(0,0,0,0.06)", overflow:"hidden" } },
+      h("div", { style:{ padding:"14px 20px", borderBottom:"1px solid #f3f4f6",
+        display:"flex", alignItems:"center", justifyContent:"space-between" } },
+        h("span", { style:{ fontWeight:700, fontSize:15, color:"#111827" } }, "Forecast History"),
+        h("span", { style:{ fontSize:12, color:"#9ca3af" } }, rows.length+" records")
+      ),
+      h("div", { style:{ overflowX:"auto" } },
+        h("table", { style:{ width:"100%", borderCollapse:"collapse", fontSize:13 } },
+          h("thead", null,
+            h("tr", { style:{ borderBottom:"1px solid #f3f4f6" } },
+              h("th", { style:Object.assign({},th,{textAlign:"left"}) }, "Week"),
+              h("th", { style:Object.assign({},th,{textAlign:"left"}) }, "Rep"),
+              h("th", { style:th }, "SQLs"),
+              h("th", { style:th }, "SALs"),
+              h("th", { style:th }, "Commit"),
+              h("th", { style:th }, "Most Likely"),
+              h("th", { style:th }, "Best Case"),
+              h("th", { style:th }, "Strong Leads"),
+              h("th", { style:th }, "Actual")
+            )
+          ),
+          h("tbody", null,
+            rows.length === 0
+              ? h("tr", null, h("td", { colSpan:9,
+                  style:{ textAlign:"center", padding:"40px", color:"#9ca3af", fontSize:13 } },
+                  "No records match the selected filters."))
+              : rows.map(function(row, i) {
+                  return h("tr", { key:i, style:{ borderBottom:"1px solid #f9fafb" } },
+                    h("td", { style:Object.assign({},td(false),{padding:"11px 14px 11px 20px",
+                      fontSize:12, color:"#6b7280", whiteSpace:"nowrap" }) },
+                      row.week.label.split(",")[0]),
+                    h("td", { style:td(false) },
+                      h("div", { style:{ display:"flex", alignItems:"center", gap:8 } },
+                        h(Avatar, { initials:row.rep.avatar, idx:row.rep.id-1 }),
+                        h("span", { style:{ fontWeight:600, color:"#111827" } }, row.rep.name)
+                      )
+                    ),
+                    h("td", { style:td(true) }, row.rep.currentSQLs),
+                    h("td", { style:td(true) }, row.rep.currentSALs),
+                    h("td", { style:Object.assign({},td(true),{fontWeight:700}) }, row.forecast.commit),
+                    h("td", { style:Object.assign({},td(true),{fontWeight:700,color:"#2563eb"}) }, row.forecast.mostLikely),
+                    h("td", { style:Object.assign({},td(true),{fontWeight:700,color:"#16a34a"}) }, row.forecast.bestCase),
+                    h("td", { style:td(true) }, row.forecast.weeklyStrongLeads),
+                    h("td", { style:td(true) },
+                      typeof row.forecast.actual === "number"
+                        ? h("span", { style:{ fontWeight:800, color:"#4f46e5" } }, row.forecast.actual)
+                        : h("span", { style:{ color:"#d1d5db", fontSize:12 } }, "—")
+                    )
+                  );
+                })
+          )
+        )
+      )
+    )
+  );
+}
+
+// ─── App Shell ────────────────────────────────────────────────────────────────
+function App() {
+  var activeTabState = useState("team");
+  var activeTab = activeTabState[0], setActiveTab = activeTabState[1];
+  var selectedWeekState = useState(WEEKS[0]);
+  var selectedWeek = selectedWeekState[0], setSelectedWeek = selectedWeekState[1];
+  var currentBDRState = useState(BDR_REPS[0]);
+  var currentBDR = currentBDRState[0], setCurrentBDR = currentBDRState[1];
+  var forecastsState = useState(INITIAL_FORECASTS);
+  var forecasts = forecastsState[0], setForecasts = forecastsState[1];
+
+  var submittedCount = forecasts.filter(function(f){ return f.weekStart===selectedWeek.weekStart; }).length;
+
+  var tabs = [
+    { id:"individual", label:"My Forecast",      icon:"👤" },
+    { id:"team",       label:"Team Summary",      icon:"👥" },
+    { id:"accuracy",   label:"Forecast Accuracy", icon:"📊" },
+    { id:"historical", label:"Historical",        icon:"📅" },
+  ];
+
+  var pillStyle = function() {
+    if (submittedCount === BDR_REPS.length) return { bg:"#dcfce7", text:"#15803d" };
+    if (submittedCount === 0)               return { bg:"#fee2e2", text:"#dc2626" };
+    return { bg:"#fef3c7", text:"#b45309" };
+  };
+  var pill = pillStyle();
+
+  return h("div", { style:{ minHeight:"100vh", background:"#f9fafb", display:"flex", flexDirection:"column" } },
+    // Header
+    h("header", {
+      style:{ background:"white", borderBottom:"1px solid #e5e7eb", padding:"12px 24px",
+        display:"flex", alignItems:"center", flexWrap:"wrap", gap:14,
+        position:"sticky", top:0, zIndex:100, boxShadow:"0 1px 4px rgba(0,0,0,0.05)" }
+    },
+      h("div", { style:{ display:"flex", alignItems:"center", gap:12 } },
+        h("div", {
+          style:{ width:36, height:36, background:"#2563eb", borderRadius:10,
+            display:"flex", alignItems:"center", justifyContent:"center", flexShrink:0,
+            boxShadow:"0 1px 4px rgba(37,99,235,0.3)" }
+        }, h("span", { style:{ color:"white", fontSize:12, fontWeight:800, letterSpacing:"-0.5px" } }, "AP")),
+        h("div", null,
+          h("div", { style:{ fontWeight:800, fontSize:15, color:"#111827", lineHeight:1.2 } }, "BDR Weekly Forecast"),
+          h("div", { style:{ fontSize:11, color:"#9ca3af" } }, "Ops Dashboard › Sales")
+        )
+      ),
+      h("div", { style:{ marginLeft:"auto", display:"flex", alignItems:"center", flexWrap:"wrap", gap:10 } },
+        h("span", { style:{ fontSize:12, fontWeight:600, color:"#6b7280" } }, "Week:"),
+        h("select", {
+          value: selectedWeek.weekStart,
+          onChange: function(e){ setSelectedWeek(WEEKS.find(function(w){ return w.weekStart===e.target.value; })); },
+          style:{ fontSize:13, border:"1px solid #d1d5db", borderRadius:8, padding:"6px 10px",
+            background:"white", cursor:"pointer", outline:"none" }
+        }, WEEKS.map(function(w) {
+          return h("option", { key:w.weekStart, value:w.weekStart }, w.label+(w.tag?" ("+w.tag+")":""));
+        })),
+        h("span", {
+          style:{ fontSize:12, fontWeight:700, padding:"5px 12px", borderRadius:8,
+            background:pill.bg, color:pill.text }
+        }, submittedCount+"/"+BDR_REPS.length+" submitted")
+      )
+    ),
+    // Tabs
+    h("div", {
+      style:{ background:"white", borderBottom:"1px solid #e5e7eb", padding:"0 24px", overflowX:"auto" }
+    },
+      h("nav", { style:{ display:"flex", gap:2, marginBottom:-1 } },
+        tabs.map(function(t) {
+          return h("button", {
+            key:t.id, onClick:function(){ setActiveTab(t.id); },
+            style:{ display:"flex", alignItems:"center", gap:6, padding:"12px 16px", fontSize:13, fontWeight:600,
+              border:"none", borderBottom:"2px solid "+(activeTab===t.id?"#2563eb":"transparent"),
+              color:activeTab===t.id?"#2563eb":"#6b7280", background:"transparent", cursor:"pointer",
+              whiteSpace:"nowrap", transition:"color 0.15s" }
+          }, h("span", { style:{ fontSize:15 } }, t.icon), t.label);
+        })
+      )
+    ),
+    // Content
+    h("main", { style:{ flex:1, padding:24, maxWidth:1200, width:"100%", margin:"0 auto" } },
+      activeTab==="individual" && h(IndividualView, {
+        currentBDR:currentBDR, setBDR:setCurrentBDR,
+        selectedWeek:selectedWeek, forecasts:forecasts, setForecasts:setForecasts
+      }),
+      activeTab==="team"       && h(TeamView,       { selectedWeek:selectedWeek, forecasts:forecasts }),
+      activeTab==="accuracy"   && h(AccuracyView,   { forecasts:forecasts }),
+      activeTab==="historical" && h(HistoricalView, { forecasts:forecasts })
+    )
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(h(App, null));
+</script>
+</body>
+</html>
